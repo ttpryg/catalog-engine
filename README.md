@@ -4,7 +4,7 @@
 
 ## 🌟 Key Features
 
-- **Framework Agnostic**: Compatible with any PHP 8.1+ project (Vanilla PHP, Slim, Laravel, Symfony, CodeIgniter).
+- **Framework Agnostic**: Compatible with any PHP 8.2+ project (Vanilla PHP, Slim, Laravel, Symfony, CodeIgniter).
 - **Comprehensive E-Commerce Product Schema**:
   - Multi-tenant support with `store_id` and `owner_id` scoping (`findByStoreId`, `findByOwnerId`).
   - `products` table with SKU, barcode, price, sale price (harga coret), COGS cost price, stock, min stock threshold, weight (grams), dimensions (cm), and attributes JSON.
