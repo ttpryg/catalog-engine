@@ -21,9 +21,9 @@ class PdoProductRepositoryTest extends TestCase
         // Create SQLite memory table
         $this->pdo->exec("
             CREATE TABLE products (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                store_id INT NULL,
-                owner_id INT NULL,
+                id VARCHAR(30) NOT NULL PRIMARY KEY,
+                store_id VARCHAR(36) NULL,
+                owner_id VARCHAR(36) NULL,
                 name VARCHAR(255) NOT NULL,
                 slug VARCHAR(255) NOT NULL UNIQUE,
                 sku VARCHAR(100) NULL UNIQUE,

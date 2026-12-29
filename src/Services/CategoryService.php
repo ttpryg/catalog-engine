@@ -19,7 +19,7 @@ class CategoryService
         $this->slugGenerator = $slugGenerator ?? new NativeSlugGenerator;
     }
 
-    public function createCategory(string $name, ?int $parentId = null, ?string $slug = null, ?string $description = null): ProductCategory
+    public function createCategory(string $name, int|string|null $parentId = null, ?string $slug = null, ?string $description = null): ProductCategory
     {
         $generatedSlug = $slug ?: $this->slugGenerator->generate($name);
 
@@ -53,7 +53,7 @@ class CategoryService
         return $category;
     }
 
-    public function getCategories(?int $parentId = null): array
+    public function getCategories(int|string|null $parentId = null): array
     {
         return $this->categoryRepository->findAll($parentId);
     }
@@ -91,7 +91,7 @@ class CategoryService
             $productCategory->setSlug((string) $data['slug']);
         }
         if (array_key_exists('parent_id', $data)) {
-            $productCategory->setParentId($data['parent_id'] !== null ? (int) $data['parent_id'] : null);
+            $productCategory->setParentId($data['parent_id'] !== null ? (string) $data['parent_id'] : null);
         }
         if (array_key_exists('description', $data)) {
             $productCategory->setDescription($data['description'] !== null ? (string) $data['description'] : null);

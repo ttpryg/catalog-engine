@@ -6,19 +6,23 @@ namespace Ttpryg\CatalogEngine\Entities;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use Ttpryg\CatalogEngine\ValueObjects\Ulid;
 
 class ProductCategory
 {
+    public const DEFAULT_ID_PREFIX = 'cat_';
+
     private readonly DateTimeInterface $createdAt;
 
     public function __construct(
         private string $name,
         private string $slug,
-        private ?int $parentId = null,
+        private int|string|null $parentId = null,
         private ?string $description = null,
         private int|string|null $id = null,
         ?DateTimeInterface $createdAt = null
     ) {
+        $this->id = $id ?? Ulid::generate(self::DEFAULT_ID_PREFIX);
         $this->createdAt = $createdAt ?? new DateTimeImmutable;
     }
 
@@ -34,12 +38,12 @@ class ProductCategory
         return $this;
     }
 
-    public function getParentId(): ?int
+    public function getParentId(): int|string|null
     {
         return $this->parentId;
     }
 
-    public function setParentId(?int $parentId): self
+    public function setParentId(int|string|null $parentId): self
     {
         $this->parentId = $parentId;
 

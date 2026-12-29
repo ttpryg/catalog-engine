@@ -22,8 +22,8 @@ class PdoCategoryRepositoryTest extends TestCase
 
         $this->pdo->exec('
             CREATE TABLE product_categories (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                parent_id INT NULL,
+                id VARCHAR(30) NOT NULL PRIMARY KEY,
+                parent_id VARCHAR(30) NULL,
                 name VARCHAR(100) NOT NULL,
                 slug VARCHAR(100) NOT NULL UNIQUE,
                 description TEXT NULL,
@@ -31,8 +31,8 @@ class PdoCategoryRepositoryTest extends TestCase
             );
 
             CREATE TABLE product_category_pivot (
-                product_id INT NOT NULL,
-                category_id INT NOT NULL,
+                product_id VARCHAR(30) NOT NULL,
+                category_id VARCHAR(30) NOT NULL,
                 PRIMARY KEY (product_id, category_id)
             );
         ');
@@ -45,7 +45,7 @@ class PdoCategoryRepositoryTest extends TestCase
         $parent = new ProductCategory('Pakaian', 'pakaian', description: 'Kategori utama');
         $this->pdoCategoryRepository->save($parent);
 
-        $child = new ProductCategory('Kemeja', 'kemeja', parentId: (int) $parent->getId());
+        $child = new ProductCategory('Kemeja', 'kemeja', parentId: $parent->getId());
         $this->pdoCategoryRepository->save($child);
 
         $byId = $this->pdoCategoryRepository->findById($parent->getId());
@@ -59,7 +59,7 @@ class PdoCategoryRepositoryTest extends TestCase
         $all = $this->pdoCategoryRepository->findAll();
         $this->assertCount(2, $all);
 
-        $childrenOnly = $this->pdoCategoryRepository->findAll((int) $parent->getId());
+        $childrenOnly = $this->pdoCategoryRepository->findAll($parent->getId());
         $this->assertCount(1, $childrenOnly);
         $this->assertEquals('Kemeja', $childrenOnly[0]->getName());
     }

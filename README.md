@@ -26,9 +26,9 @@ Run the SQL script from `database/schema.sql` or use `DatabaseMigrator`:
 
 ```sql
 CREATE TABLE IF NOT EXISTS products (
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    store_id BIGINT UNSIGNED NULL COMMENT 'ID Toko',
-    owner_id BIGINT UNSIGNED NULL COMMENT 'ID Owner (AuthUser)',
+    id VARCHAR(30) NOT NULL PRIMARY KEY,
+    store_id VARCHAR(36) NULL COMMENT 'ID Toko',
+    owner_id VARCHAR(36) NULL COMMENT 'ID Owner (AuthUser)',
     name VARCHAR(255) NOT NULL,
     slug VARCHAR(255) NOT NULL UNIQUE,
     sku VARCHAR(100) NULL UNIQUE,

@@ -6,9 +6,12 @@ namespace Ttpryg\CatalogEngine\Entities;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use Ttpryg\CatalogEngine\ValueObjects\Ulid;
 
 class ProductVariant
 {
+    public const DEFAULT_ID_PREFIX = 'var_';
+
     private readonly DateTimeInterface $createdAt;
 
     public function __construct(
@@ -21,6 +24,7 @@ class ProductVariant
         private int|string|null $id = null,
         ?DateTimeInterface $createdAt = null
     ) {
+        $this->id = $id ?? Ulid::generate(self::DEFAULT_ID_PREFIX);
         $this->createdAt = $createdAt ?? new DateTimeImmutable;
     }
 

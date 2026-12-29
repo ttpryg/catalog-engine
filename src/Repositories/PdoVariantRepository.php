@@ -51,11 +51,12 @@ class PdoVariantRepository implements VariantRepositoryInterface
 
     public function save(ProductVariant $productVariant): ProductVariant
     {
-        $sql = "INSERT INTO {$this->table} (product_id, sku, name, price, stock, variant_attributes, created_at) 
-                VALUES (:product_id, :sku, :name, :price, :stock, :variant_attributes, :created_at)";
+        $sql = "INSERT INTO {$this->table} (id, product_id, sku, name, price, stock, variant_attributes, created_at) 
+                VALUES (:id, :product_id, :sku, :name, :price, :stock, :variant_attributes, :created_at)";
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
+            'id' => $productVariant->getId(),
             'product_id' => $productVariant->getProductId(),
             'sku' => $productVariant->getSku(),
             'name' => $productVariant->getName(),
@@ -64,9 +65,6 @@ class PdoVariantRepository implements VariantRepositoryInterface
             'variant_attributes' => json_encode($productVariant->getVariantAttributes()),
             'created_at' => $productVariant->getCreatedAt()->format('Y-m-d H:i:s'),
         ]);
-
-        $id = $this->pdo->lastInsertId();
-        $productVariant->setId($id);
 
         return $productVariant;
     }
