@@ -8,9 +8,12 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use Ttpryg\CatalogEngine\Contracts\ProductInterface;
 use Ttpryg\CatalogEngine\ValueObjects\ProductStatus;
+use Ttpryg\CatalogEngine\ValueObjects\Ulid;
 
 class Product implements ProductInterface
 {
+    public const DEFAULT_ID_PREFIX = 'prd_';
+
     private string $status;
 
     private readonly DateTimeInterface $createdAt;
@@ -44,6 +47,7 @@ class Product implements ProductInterface
         ?DateTimeInterface $updatedAt = null,
         private readonly ?DateTimeInterface $deletedAt = null
     ) {
+        $this->id = $id ?? Ulid::generate(self::DEFAULT_ID_PREFIX);
         $this->status = ProductStatus::isValid($status) ? $status : ProductStatus::DRAFT->value;
         $this->createdAt = $createdAt ?? new DateTimeImmutable;
         $this->updatedAt = $updatedAt ?? new DateTimeImmutable;

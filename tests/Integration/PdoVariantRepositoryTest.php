@@ -22,8 +22,8 @@ class PdoVariantRepositoryTest extends TestCase
 
         $this->pdo->exec('
             CREATE TABLE product_variants (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                product_id INT NOT NULL,
+                id VARCHAR(30) NOT NULL PRIMARY KEY,
+                product_id VARCHAR(30) NOT NULL,
                 sku VARCHAR(100) NULL UNIQUE,
                 name VARCHAR(150) NOT NULL,
                 price DECIMAL(15, 2) NULL,

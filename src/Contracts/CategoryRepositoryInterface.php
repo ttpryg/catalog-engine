@@ -12,7 +12,7 @@ interface CategoryRepositoryInterface
 
     public function findBySlug(string $slug): ?ProductCategory;
 
-    public function findAll(?int $parentId = null): array;
+    public function findAll(int|string|null $parentId = null): array;
 
     public function save(ProductCategory $productCategory): ProductCategory;
 

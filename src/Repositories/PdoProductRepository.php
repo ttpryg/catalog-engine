@@ -196,11 +196,12 @@ class PdoProductRepository implements ProductRepositoryInterface
     public function save(Product $product): Product
     {
         $sql = "INSERT INTO {$this->table} 
-                (store_id, owner_id, name, slug, sku, barcode, summary, description, price, sale_price, cost_price, stock, min_stock, weight_grams, dimensions, status, is_featured, attributes, images, view_count, sales_count, created_at, updated_at) 
-                VALUES (:store_id, :owner_id, :name, :slug, :sku, :barcode, :summary, :description, :price, :sale_price, :cost_price, :stock, :min_stock, :weight_grams, :dimensions, :status, :is_featured, :attributes, :images, :view_count, :sales_count, :created_at, :updated_at)";
+                (id, store_id, owner_id, name, slug, sku, barcode, summary, description, price, sale_price, cost_price, stock, min_stock, weight_grams, dimensions, status, is_featured, attributes, images, view_count, sales_count, created_at, updated_at) 
+                VALUES (:id, :store_id, :owner_id, :name, :slug, :sku, :barcode, :summary, :description, :price, :sale_price, :cost_price, :stock, :min_stock, :weight_grams, :dimensions, :status, :is_featured, :attributes, :images, :view_count, :sales_count, :created_at, :updated_at)";
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
+            'id' => $product->getId(),
             'store_id' => $product->getStoreId(),
             'owner_id' => $product->getOwnerId(),
             'name' => $product->getName(),
@@ -225,9 +226,6 @@ class PdoProductRepository implements ProductRepositoryInterface
             'created_at' => $product->getCreatedAt()->format('Y-m-d H:i:s'),
             'updated_at' => $product->getUpdatedAt()->format('Y-m-d H:i:s'),
         ]);
-
-        $id = $this->pdo->lastInsertId();
-        $product->setId($id);
 
         return $product;
     }

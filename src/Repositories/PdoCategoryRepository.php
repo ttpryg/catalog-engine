@@ -35,7 +35,7 @@ class PdoCategoryRepository implements CategoryRepositoryInterface
         return $data ? $this->mapToEntity($data) : null;
     }
 
-    public function findAll(?int $parentId = null): array
+    public function findAll(int|string|null $parentId = null): array
     {
         if ($parentId !== null) {
             $sql = "SELECT * FROM {$this->table} WHERE parent_id = :parent_id ORDER BY name ASC";
@@ -57,20 +57,18 @@ class PdoCategoryRepository implements CategoryRepositoryInterface
 
     public function save(ProductCategory $productCategory): ProductCategory
     {
-        $sql = "INSERT INTO {$this->table} (parent_id, name, slug, description, created_at) 
-                VALUES (:parent_id, :name, :slug, :description, :created_at)";
+        $sql = "INSERT INTO {$this->table} (id, parent_id, name, slug, description, created_at) 
+                VALUES (:id, :parent_id, :name, :slug, :description, :created_at)";
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute([
+            'id' => $productCategory->getId(),
             'parent_id' => $productCategory->getParentId(),
             'name' => $productCategory->getName(),
             'slug' => $productCategory->getSlug(),
             'description' => $productCategory->getDescription(),
             'created_at' => $productCategory->getCreatedAt()->format('Y-m-d H:i:s'),
         ]);
-
-        $id = $this->pdo->lastInsertId();
-        $productCategory->setId($id);
 
         return $productCategory;
     }
@@ -145,7 +143,7 @@ class PdoCategoryRepository implements CategoryRepositoryInterface
         return new ProductCategory(
             name: $data['name'],
             slug: $data['slug'],
-            parentId: isset($data['parent_id']) ? (int) $data['parent_id'] : null,
+            parentId: $data['parent_id'] ?? null,
             description: $data['description'] ?? null,
             id: $data['id'],
             createdAt: ! empty($data['created_at']) ? new DateTimeImmutable($data['created_at']) : null
