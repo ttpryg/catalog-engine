@@ -123,8 +123,12 @@ class PdoProductRepository implements ProductRepositoryInterface
         }
 
         if (isset($criteria['search'])) {
-            $where[] = '(name LIKE :search OR summary LIKE :search OR description LIKE :search OR sku LIKE :search)';
-            $params['search'] = '%'.$criteria['search'].'%';
+            $term = '%'.$criteria['search'].'%';
+            $where[] = '(name LIKE :search_name OR summary LIKE :search_summary OR description LIKE :search_description OR sku LIKE :search_sku)';
+            $params['search_name'] = $term;
+            $params['search_summary'] = $term;
+            $params['search_description'] = $term;
+            $params['search_sku'] = $term;
         }
 
         $whereSql = implode(' AND ', $where);
@@ -319,13 +323,15 @@ class PdoProductRepository implements ProductRepositoryInterface
         }
 
         if ($quantityChange < 0) {
-            $sql = "UPDATE {$this->table} SET stock = stock + :change WHERE id = :id AND (stock + :change) >= 0";
+            $sql = "UPDATE {$this->table} SET stock = stock + :change WHERE id = :id AND (stock + :change_check) >= 0";
+            $params = ['id' => $id, 'change' => $quantityChange, 'change_check' => $quantityChange];
         } else {
             $sql = "UPDATE {$this->table} SET stock = stock + :change WHERE id = :id";
+            $params = ['id' => $id, 'change' => $quantityChange];
         }
 
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute(['id' => $id, 'change' => $quantityChange]);
+        $stmt->execute($params);
 
         return $stmt->rowCount() > 0;
     }
