@@ -89,6 +89,60 @@ class PdoProductRepository implements ProductRepositoryInterface
 
     public function findAll(array $criteria = [], int $limit = 20, int $offset = 0, array $orderBy = ['created_at' => 'DESC']): array
     {
+        [$whereSql, $params] = $this->buildWhereClause($criteria);
+
+        $orderSqls = [];
+        foreach ($orderBy as $field => $dir) {
+            $fieldLower = strtolower(trim((string) $field));
+            if (! isset(self::ALLOWED_SORT_FIELDS[$fieldLower])) {
+                continue;
+            }
+            $safeField = self::ALLOWED_SORT_FIELDS[$fieldLower];
+            $direction = strtoupper((string) $dir) === 'ASC' ? 'ASC' : 'DESC';
+            $orderSqls[] = "{$safeField} {$direction}";
+        }
+
+        if ($orderSqls === []) {
+            $orderSqls[] = 'created_at DESC';
+        }
+
+        $orderSql = implode(', ', $orderSqls);
+
+        $sql = "SELECT * FROM {$this->table} WHERE {$whereSql} ORDER BY {$orderSql} LIMIT :limit OFFSET :offset";
+
+        $stmt = $this->pdo->prepare($sql);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue($k, $v);
+        }
+        $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue('offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $results = [];
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $results[] = $this->mapToEntity($row);
+        }
+
+        return $results;
+    }
+
+    public function count(array $criteria = []): int
+    {
+        [$whereSql, $params] = $this->buildWhereClause($criteria);
+        $sql = "SELECT COUNT(*) FROM {$this->table} WHERE {$whereSql}";
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * @param  array<string, mixed>  $criteria
+     * @return array{0: string, 1: array<string, mixed>}
+     */
+    private function buildWhereClause(array $criteria): array
+    {
         $where = ['deleted_at IS NULL'];
         $params = [];
 
@@ -131,70 +185,7 @@ class PdoProductRepository implements ProductRepositoryInterface
             $params['search_sku'] = $term;
         }
 
-        $whereSql = implode(' AND ', $where);
-
-        $orderSqls = [];
-        foreach ($orderBy as $field => $dir) {
-            $fieldLower = strtolower(trim((string) $field));
-            if (! isset(self::ALLOWED_SORT_FIELDS[$fieldLower])) {
-                continue;
-            }
-            $safeField = self::ALLOWED_SORT_FIELDS[$fieldLower];
-            $direction = strtoupper((string) $dir) === 'ASC' ? 'ASC' : 'DESC';
-            $orderSqls[] = "{$safeField} {$direction}";
-        }
-
-        if ($orderSqls === []) {
-            $orderSqls[] = 'created_at DESC';
-        }
-
-        $orderSql = implode(', ', $orderSqls);
-
-        $sql = "SELECT * FROM {$this->table} WHERE {$whereSql} ORDER BY {$orderSql} LIMIT :limit OFFSET :offset";
-
-        $stmt = $this->pdo->prepare($sql);
-        foreach ($params as $k => $v) {
-            $stmt->bindValue($k, $v);
-        }
-        $stmt->bindValue('limit', $limit, PDO::PARAM_INT);
-        $stmt->bindValue('offset', $offset, PDO::PARAM_INT);
-        $stmt->execute();
-
-        $results = [];
-        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $results[] = $this->mapToEntity($row);
-        }
-
-        return $results;
-    }
-
-    public function count(array $criteria = []): int
-    {
-        $where = ['deleted_at IS NULL'];
-        $params = [];
-
-        if (isset($criteria['store_id'])) {
-            $where[] = 'store_id = :store_id';
-            $params['store_id'] = $criteria['store_id'];
-        }
-
-        if (isset($criteria['owner_id'])) {
-            $where[] = 'owner_id = :owner_id';
-            $params['owner_id'] = $criteria['owner_id'];
-        }
-
-        if (isset($criteria['status'])) {
-            $where[] = 'status = :status';
-            $params['status'] = $criteria['status'];
-        }
-
-        $whereSql = implode(' AND ', $where);
-        $sql = "SELECT COUNT(*) FROM {$this->table} WHERE {$whereSql}";
-
-        $stmt = $this->pdo->prepare($sql);
-        $stmt->execute($params);
-
-        return (int) $stmt->fetchColumn();
+        return [implode(' AND ', $where), $params];
     }
 
     public function save(Product $product): Product
