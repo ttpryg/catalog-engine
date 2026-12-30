@@ -10,8 +10,11 @@ use Ttpryg\CatalogEngine\Contracts\SlugGeneratorInterface;
 use Ttpryg\CatalogEngine\Entities\Product;
 use Ttpryg\CatalogEngine\Events\LowStockDetectedEvent;
 use Ttpryg\CatalogEngine\Events\ProductCreatedEvent;
+use Ttpryg\CatalogEngine\Events\ProductDeletedEvent;
 use Ttpryg\CatalogEngine\Events\ProductPriceChangedEvent;
+use Ttpryg\CatalogEngine\Events\ProductStatusChangedEvent;
 use Ttpryg\CatalogEngine\Events\ProductStockUpdatedEvent;
+use Ttpryg\CatalogEngine\Events\ProductUpdatedEvent;
 use Ttpryg\CatalogEngine\Exceptions\InsufficientStockException;
 use Ttpryg\CatalogEngine\Exceptions\ProductNotFoundException;
 use Ttpryg\CatalogEngine\Utilities\NativeSlugGenerator;
@@ -74,6 +77,82 @@ class ProductService
         return $savedProduct;
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function updateProduct(int|string $productId, array $data): Product
+    {
+        $product = $this->productRepository->findById($productId);
+        if (! $product instanceof \Ttpryg\CatalogEngine\Entities\Product) {
+            throw ProductNotFoundException::byId($productId);
+        }
+
+        $before = $product->toArray();
+
+        if (isset($data['name'])) {
+            $product->setName((string) $data['name']);
+        }
+        if (isset($data['slug']) && $data['slug'] !== '') {
+            $product->setSlug((string) $data['slug']);
+        }
+        if (array_key_exists('sku', $data)) {
+            $product->setSku($data['sku'] !== null ? (string) $data['sku'] : null);
+        }
+        if (array_key_exists('barcode', $data)) {
+            $product->setBarcode($data['barcode'] !== null ? (string) $data['barcode'] : null);
+        }
+        if (array_key_exists('summary', $data)) {
+            $product->setSummary($data['summary'] !== null ? (string) $data['summary'] : null);
+        }
+        if (array_key_exists('description', $data)) {
+            $product->setDescription($data['description'] !== null ? (string) $data['description'] : null);
+        }
+        if (array_key_exists('cost_price', $data)) {
+            $product->setCostPrice($data['cost_price'] !== null ? (float) $data['cost_price'] : null);
+        }
+        if (isset($data['min_stock'])) {
+            $product->setMinStock((int) $data['min_stock']);
+        }
+        if (isset($data['weight_grams'])) {
+            $product->setWeightGrams((int) $data['weight_grams']);
+        }
+        if (array_key_exists('dimensions', $data)) {
+            $product->setDimensions(is_array($data['dimensions']) ? $data['dimensions'] : null);
+        }
+        if (isset($data['is_featured'])) {
+            $product->setIsFeatured((bool) $data['is_featured']);
+        }
+        if (isset($data['attributes']) && is_array($data['attributes'])) {
+            $product->setAttributes($data['attributes']);
+        }
+        if (isset($data['images']) && is_array($data['images'])) {
+            $product->setImages($data['images']);
+        }
+
+        $updated = $this->productRepository->update($product);
+
+        if ($updated) {
+            $after = $product->toArray();
+            $previousAttributes = [];
+            $changedAttributes = [];
+
+            foreach ($after as $key => $value) {
+                if (($before[$key] ?? null) !== $value) {
+                    $previousAttributes[$key] = $before[$key] ?? null;
+                    $changedAttributes[$key] = $value;
+                }
+            }
+
+            if ($changedAttributes !== []) {
+                $this->eventDispatcher?->dispatch(
+                    new ProductUpdatedEvent($product, $previousAttributes, $changedAttributes)
+                );
+            }
+        }
+
+        return $product;
+    }
+
     public function updatePrice(int|string $productId, float $newPrice, ?float $newSalePrice = null): bool
     {
         $product = $this->productRepository->findById($productId);
@@ -82,6 +161,7 @@ class ProductService
         }
 
         $oldPrice = $product->getPrice();
+        $oldSalePrice = $product->getSalePrice();
         $product->setPrice($newPrice);
         if ($newSalePrice !== null) {
             $product->setSalePrice($newSalePrice);
@@ -89,7 +169,7 @@ class ProductService
 
         $result = $this->productRepository->update($product);
 
-        if ($result && $oldPrice !== $newPrice) {
+        if ($result && ($oldPrice !== $newPrice || ($newSalePrice !== null && $oldSalePrice !== $newSalePrice))) {
             $this->eventDispatcher?->dispatch(new ProductPriceChangedEvent($product, $oldPrice, $newPrice));
         }
 
@@ -139,9 +219,34 @@ class ProductService
             throw ProductNotFoundException::byId($productId);
         }
 
+        $previousStatus = $product->getStatus();
         $product->setStatus($status);
 
-        return $this->productRepository->update($product);
+        $updated = $this->productRepository->update($product);
+
+        if ($updated && $previousStatus !== $product->getStatus()) {
+            $this->eventDispatcher?->dispatch(
+                new ProductStatusChangedEvent($product, $previousStatus, $product->getStatus())
+            );
+        }
+
+        return $updated;
+    }
+
+    public function deleteProduct(int|string $productId, bool $softDelete = true): bool
+    {
+        $product = $this->productRepository->findById($productId, includeTrashed: true);
+        if (! $product instanceof \Ttpryg\CatalogEngine\Entities\Product) {
+            throw ProductNotFoundException::byId($productId);
+        }
+
+        $deleted = $this->productRepository->delete($productId, $softDelete);
+
+        if ($deleted) {
+            $this->eventDispatcher?->dispatch(new ProductDeletedEvent($product, $softDelete));
+        }
+
+        return $deleted;
     }
 
     public function getProductBySlug(string $slug): Product

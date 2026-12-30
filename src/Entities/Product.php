@@ -27,19 +27,19 @@ class Product implements ProductInterface
         private int|string|null $storeId = null,
         private int|string|null $ownerId = null,
         private ?string $sku = null,
-        private readonly ?string $barcode = null,
-        private readonly ?string $summary = null,
-        private readonly ?string $description = null,
+        private ?string $barcode = null,
+        private ?string $summary = null,
+        private ?string $description = null,
         private ?float $salePrice = null,
-        private readonly ?float $costPrice = null,
+        private ?float $costPrice = null,
         private int $stock = 0,
-        private readonly int $minStock = 5,
-        private readonly int $weightGrams = 0,
-        private readonly ?array $dimensions = null,
+        private int $minStock = 5,
+        private int $weightGrams = 0,
+        private ?array $dimensions = null,
         string $status = 'draft',
-        private readonly bool $isFeatured = false,
-        private readonly array $attributes = [],
-        private readonly array $images = [],
+        private bool $isFeatured = false,
+        private array $attributes = [],
+        private array $images = [],
         private readonly int $viewCount = 0,
         private readonly int $salesCount = 0,
         private int|string|null $id = null,
@@ -130,14 +130,35 @@ class Product implements ProductInterface
         return $this->barcode;
     }
 
+    public function setBarcode(?string $barcode): self
+    {
+        $this->barcode = $barcode;
+
+        return $this;
+    }
+
     public function getSummary(): ?string
     {
         return $this->summary;
     }
 
+    public function setSummary(?string $summary): self
+    {
+        $this->summary = $summary;
+
+        return $this;
+    }
+
     public function getDescription(): ?string
     {
         return $this->description;
+    }
+
+    public function setDescription(?string $description): self
+    {
+        $this->description = $description;
+
+        return $this;
     }
 
     public function getPrice(): float
@@ -188,6 +209,13 @@ class Product implements ProductInterface
         return $this->costPrice;
     }
 
+    public function setCostPrice(?float $costPrice): self
+    {
+        $this->costPrice = $costPrice;
+
+        return $this;
+    }
+
     public function getStock(): int
     {
         return $this->stock;
@@ -205,14 +233,35 @@ class Product implements ProductInterface
         return $this->minStock;
     }
 
+    public function setMinStock(int $minStock): self
+    {
+        $this->minStock = $minStock;
+
+        return $this;
+    }
+
     public function getWeightGrams(): int
     {
         return $this->weightGrams;
     }
 
+    public function setWeightGrams(int $weightGrams): self
+    {
+        $this->weightGrams = $weightGrams;
+
+        return $this;
+    }
+
     public function getDimensions(): ?array
     {
         return $this->dimensions;
+    }
+
+    public function setDimensions(?array $dimensions): self
+    {
+        $this->dimensions = $dimensions;
+
+        return $this;
     }
 
     public function getStatus(): string
@@ -234,14 +283,35 @@ class Product implements ProductInterface
         return $this->isFeatured;
     }
 
+    public function setIsFeatured(bool $isFeatured): self
+    {
+        $this->isFeatured = $isFeatured;
+
+        return $this;
+    }
+
     public function getAttributes(): array
     {
         return $this->attributes;
     }
 
+    public function setAttributes(array $attributes): self
+    {
+        $this->attributes = $attributes;
+
+        return $this;
+    }
+
     public function getImages(): array
     {
         return $this->images;
+    }
+
+    public function setImages(array $images): self
+    {
+        $this->images = $images;
+
+        return $this;
     }
 
     public function getViewCount(): int
