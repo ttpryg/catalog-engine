@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace Ttpryg\CatalogEngine\Services;
 
 use Ttpryg\CatalogEngine\Contracts\CategoryRepositoryInterface;
+use Ttpryg\CatalogEngine\Contracts\EventDispatcherInterface;
 use Ttpryg\CatalogEngine\Contracts\SlugGeneratorInterface;
 use Ttpryg\CatalogEngine\Entities\ProductCategory;
+use Ttpryg\CatalogEngine\Events\CategoryCreatedEvent;
+use Ttpryg\CatalogEngine\Events\CategoryDeletedEvent;
+use Ttpryg\CatalogEngine\Events\CategoryUpdatedEvent;
 use Ttpryg\CatalogEngine\Exceptions\CategoryNotFoundException;
 use Ttpryg\CatalogEngine\Utilities\NativeSlugGenerator;
 
@@ -14,7 +18,8 @@ class CategoryService
 {
     public function __construct(
         private readonly CategoryRepositoryInterface $categoryRepository,
-        private ?SlugGeneratorInterface $slugGenerator = null
+        private ?SlugGeneratorInterface $slugGenerator = null,
+        private readonly ?EventDispatcherInterface $eventDispatcher = null
     ) {
         $this->slugGenerator = $slugGenerator ?? new NativeSlugGenerator;
     }
@@ -30,7 +35,10 @@ class CategoryService
             description: $description
         );
 
-        return $this->categoryRepository->save($productCategory);
+        $saved = $this->categoryRepository->save($productCategory);
+        $this->eventDispatcher?->dispatch(new CategoryCreatedEvent($saved));
+
+        return $saved;
     }
 
     public function getCategory(int|string $categoryId): ProductCategory
@@ -80,6 +88,7 @@ class CategoryService
     public function updateCategory(int|string $categoryId, array $data): ProductCategory
     {
         $productCategory = $this->getCategory($categoryId);
+        $previousAttributes = $productCategory->toArray();
 
         if (isset($data['name'])) {
             $productCategory->setName((string) $data['name']);
@@ -97,15 +106,25 @@ class CategoryService
             $productCategory->setDescription($data['description'] !== null ? (string) $data['description'] : null);
         }
 
-        $this->categoryRepository->update($productCategory);
+        $updated = $this->categoryRepository->update($productCategory);
+
+        if ($updated) {
+            $this->eventDispatcher?->dispatch(new CategoryUpdatedEvent($productCategory, $previousAttributes));
+        }
 
         return $productCategory;
     }
 
     public function deleteCategory(int|string $categoryId): bool
     {
-        $this->getCategory($categoryId);
+        $productCategory = $this->getCategory($categoryId);
 
-        return $this->categoryRepository->delete($categoryId);
+        $deleted = $this->categoryRepository->delete($categoryId);
+
+        if ($deleted) {
+            $this->eventDispatcher?->dispatch(new CategoryDeletedEvent($productCategory));
+        }
+
+        return $deleted;
     }
 }
